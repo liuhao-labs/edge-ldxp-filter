@@ -26,12 +26,15 @@
 
 ### 使用前置条件
 
-登录链动小铺后台，打开 `https://www.ldxp.cn/` 或 `https://pay.ldxp.cn/` 下的页面；识别到站点后会先显示右上角悬浮小胶囊，点击后展开完整面板。货源筛选推荐进入 `https://www.ldxp.cn/merchant/my_parent/source_square` 或 `https://pay.ldxp.cn/merchant/my_parent/source_square`。
+登录链动小铺后台，打开 `https://www.ldxp.cn/`、`https://pay.ldxp.cn/` 或 `https://wzyp.cn/` 下的页面；识别到站点后会先显示右上角悬浮小胶囊，点击后展开完整面板。开放货源搜索可进入 `https://www.ldxp.cn/merchant/my_parent/source_square`；指定货源商/非公开货源可进入 `https://www.ldxp.cn/merchant/my_parent/apply`，在插件里填写货源对接码后读取。
 
 ## 使用
 
-- `开始拉取`：按设置的页数调用 `/merchantApi/MyParent/searchGoodsList`。
-- 识别到 `pay.ldxp.cn` 或 `www.ldxp.cn` 后会自动显示可拖拽悬浮小胶囊，不会默认展开遮挡页面。
+- `数据来源`：`开放货源搜索` 调用 `/merchantApi/MyParent/searchGoodsList`；`指定货源商` 调用 `/merchantApi/MyParent/parentGoodsList`，需要填写货源对接码 / `agent_key`。
+- `请求间隔(秒)`：默认每页真实请求间隔 1 秒，最小可调到 0.2 秒；第 1 页立即请求，从第 2 页开始等待。遇到平台限流或风控提示时，建议临时调到 5-10 秒，严重时再调到 10-30 秒。
+- `开始拉取`：按设置的页数调用当前数据来源对应接口；第 1 页立即请求，从第 2 页开始按请求间隔等待。
+- 识别到 `pay.ldxp.cn`、`www.ldxp.cn` 或 `wzyp.cn` 后会自动显示可拖拽悬浮小胶囊，不会默认展开遮挡页面。
+- 店铺域名兼容新旧地址：`https://pay.ldxp.cn/shop/ldxp` 会自动按相同店铺后缀替换为 `https://wzyp.cn/shop/ldxp`。
 - `筛选当前数据`：不重新请求接口，只对已经拉取的数据重新筛选。
 - `停止拉取`：拉取过程中再次点击按钮会中止请求。
 - 关键词、分类关键词和商家名称筛选都不区分大小写。
@@ -40,14 +43,14 @@
 - 扩展图标和最小化悬浮图标使用同一套本地 `assets/icon-*.png` 图标；每页显示可选 `5/10/15/20/25/30`，默认 `10`。
 - 未对接商品可以直接点表格里的 `对接` 打开对接配置弹窗；这个流程复用原站接口，确认后调用 `/merchantApi/MyParent/connectGoods`。已对接商品会显示 `查看`，跳转到原站返回的已对接商品链接。
 - 作者卡网和感谢小纸条固定在面板底栏，不会被结果表格或窗口缩放挤没。
-- 已按真实接口字段精简：商品名 `name`、分类 `category.name`、商家 `user.nickname`、库存 `stock_count`、对接状态 `child`、上架状态 `status`、价格 `price/cost_price`。
+- 已按真实接口字段精简：商品名 `name/title`、分类 `category.name/category_name`、商家 `user.nickname/nickname/shop_name`、库存 `stock_count`、对接状态 `child`、上架状态 `status`、价格 `price/cost_price`。
 - 当前版本会尝试从 `localStorage` 读取 `auth-token` 作为 `Merchant-Token`，所以必须先在原站登录。
 
 ## 作者小纸条
 
 觉得好用的话，下次可以来哇咔咔这里补一单小小感谢；挑最便宜的商品也完全 OK，主要是让哇咔咔开心一下。
 
-作者卡网：`https://pay.ldxp.cn/shop/V2YZIFWM`
+作者卡网：`https://wzyp.cn/shop/V2YZIFWM`
 
 ## 可调整项
 
@@ -56,5 +59,6 @@
 - `buildRequestBody`
 - `normalizeList`
 - `getProductTitle`
+- `getMerchant`
 - `getCostPrice`
 - `getConnectedLabel`

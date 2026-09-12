@@ -2,10 +2,17 @@
   "use strict";
 
   const ROOT_ID = "ldxp-edge-filter-root";
-  const API_URL = "/merchantApi/MyParent/searchGoodsList";
+  const OPEN_GOODS_API_URL = "/merchantApi/MyParent/searchGoodsList";
+  const PARENT_GOODS_API_URL = "/merchantApi/MyParent/parentGoodsList";
   const MAX_FETCH_PAGES = 500;
   const DEFAULT_FETCH_SIZE = 50;
-  const RECOGNIZED_HOSTS = new Set(["pay.ldxp.cn", "www.ldxp.cn"]);
+  const DEFAULT_PARENT_FETCH_SIZE = 20;
+  const DEFAULT_REQUEST_INTERVAL_SECONDS = 1;
+  const MIN_REQUEST_INTERVAL_SECONDS = 0.2;
+  const MAX_REQUEST_INTERVAL_SECONDS = 120;
+  const RECOGNIZED_HOSTS = new Set(["pay.ldxp.cn", "www.ldxp.cn", "wzyp.cn"]);
+  const LEGACY_SHOP_HOSTS = new Set(["pay.ldxp.cn", "www.ldxp.cn"]);
+  const CURRENT_SHOP_HOST = "wzyp.cn";
   const MINI_WIDTH = 62;
   const MINI_HEIGHT = 62;
   const VIEWPORT_GAP = 8;
@@ -97,9 +104,9 @@
   };
 
   const getProductId = (item) => item.id ?? item.goods_key ?? "";
-  const getProductTitle = (item) => item.name || "";
-  const getMerchant = (item) => item.user?.nickname || "";
-  const getCategory = (item) => item.category?.name || "";
+  const getProductTitle = (item) => item.name || item.title || "";
+  const getMerchant = (item) => item.user?.nickname || item.nickname || item.shop_name || item.merchant_name || item.user?.name || "";
+  const getCategory = (item) => item.category?.name || item.category_name || "";
   const getCategorySearchText = getCategory;
   const getMerchantSearchText = getMerchant;
 
@@ -174,6 +181,10 @@
     }
     try {
       const parsed = new URL(text, location.origin);
+      if (parsed.pathname.startsWith("/shop/") && LEGACY_SHOP_HOSTS.has(parsed.hostname)) {
+        parsed.protocol = "https:";
+        parsed.hostname = CURRENT_SHOP_HOST;
+      }
       return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : "";
     } catch (_) {
       return "";
@@ -191,8 +202,122 @@
     return normalizeSearchText(source).includes(normalizeSearchText(query));
   };
 
+  const getQueryAgentKey = () => {
+    try {
+      const params = new URLSearchParams(location.search);
+      return asText(params.get("agent_key") || params.get("agentKey")).trim();
+    } catch (_) {
+      return "";
+    }
+  };
+
+  const readPageAgentKey = () => {
+    const queryAgentKey = getQueryAgentKey();
+    if (queryAgentKey) {
+      return queryAgentKey;
+    }
+
+    const inputs = Array.from(document.querySelectorAll("input"));
+    const matched = inputs.find((input) => {
+      const placeholder = asText(input.getAttribute("placeholder"));
+      return /agent[_-]?key|对接码|貨源商|货源商/i.test(placeholder) && asText(input.value).trim();
+    });
+    return matched ? asText(matched.value).trim() : "";
+  };
+
+  const getDefaultSourceMode = () => {
+    const pathname = location.pathname.toLowerCase();
+    return pathname.includes("/merchant/my_parent/apply") || pathname.includes("/merchant/my_parent/parent_goods")
+      ? "parent"
+      : "open";
+  };
+
+  const getFetchPageSize = (filters) =>
+    filters.sourceMode === "parent" ? DEFAULT_PARENT_FETCH_SIZE : DEFAULT_FETCH_SIZE;
+
+  const getFetchApiUrl = (filters) =>
+    filters.sourceMode === "parent" ? PARENT_GOODS_API_URL : OPEN_GOODS_API_URL;
+
+  const clampRequestIntervalSeconds = (value) =>
+    Math.min(
+      Math.max(asNumber(value, DEFAULT_REQUEST_INTERVAL_SECONDS), MIN_REQUEST_INTERVAL_SECONDS),
+      MAX_REQUEST_INTERVAL_SECONDS
+    );
+
+  const getRequestDelayMs = (filters) =>
+    Math.round(clampRequestIntervalSeconds(filters.requestIntervalSeconds) * 1000);
+
+  const sleep = (ms, signal) => {
+    if (!ms) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        const error = new Error("已停止拉取");
+        error.name = "AbortError";
+        reject(error);
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        const error = new Error("已停止拉取");
+        error.name = "AbortError";
+        reject(error);
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  };
+
+  const buildRequestBody = (page, filters) => {
+    if (filters.sourceMode === "parent") {
+      return {
+        agent_key: filters.agentKey,
+        current: page,
+        pageSize: getFetchPageSize(filters),
+        name: filters.keyword || "",
+        goods_type: filters.goodsType,
+        category_id: 0
+      };
+    }
+
+    return {
+      current: page,
+      pageSize: getFetchPageSize(filters),
+      name: "",
+      goods_type: filters.goodsType,
+      keywords: filters.keyword
+    };
+  };
+
+  if (globalThis.__LDXP_EDGE_FILTER_TEST_EXPORTS__) {
+    globalThis.__LDXP_EDGE_FILTER_TEST_EXPORTS__({
+      OPEN_GOODS_API_URL,
+      PARENT_GOODS_API_URL,
+      DEFAULT_FETCH_SIZE,
+      DEFAULT_PARENT_FETCH_SIZE,
+      DEFAULT_REQUEST_INTERVAL_SECONDS,
+      MIN_REQUEST_INTERVAL_SECONDS,
+      MAX_REQUEST_INTERVAL_SECONDS,
+      getDefaultSourceMode,
+      getFetchApiUrl,
+      getFetchPageSize,
+      clampRequestIntervalSeconds,
+      getRequestDelayMs,
+      normalizeProductLink,
+      buildRequestBody
+    });
+    return;
+  }
+
   const root = document.createElement("section");
   const iconUrl = chrome.runtime.getURL("assets/icon-48.png");
+  const defaultSourceMode = getDefaultSourceMode();
+  const defaultAgentKey = readPageAgentKey();
   root.id = ROOT_ID;
   root.innerHTML = `
     <button class="ldxp-mini-launcher" data-action="expand" title="展开货源增强筛选">
@@ -217,6 +342,17 @@
       <div class="ldxp-body">
         <div class="ldxp-controls">
           <label>
+            <span>数据来源</span>
+            <select data-field="sourceMode">
+              <option value="open" ${defaultSourceMode === "open" ? "selected" : ""}>开放货源搜索</option>
+              <option value="parent" ${defaultSourceMode === "parent" ? "selected" : ""}>指定货源商</option>
+            </select>
+          </label>
+          <label>
+            <span>货源对接码</span>
+            <input data-field="agentKey" value="${escapeHtml(defaultAgentKey)}" placeholder="对接码 / agent_key">
+          </label>
+          <label>
             <span>关键词</span>
             <input data-field="keyword" type="search" placeholder="商品名 / 店铺 / 分类">
           </label>
@@ -233,6 +369,10 @@
           <label>
             <span>拉取页数</span>
             <input data-field="pages" type="number" min="1" max="${MAX_FETCH_PAGES}" value="5">
+          </label>
+          <label>
+            <span>请求间隔(秒)</span>
+            <input data-field="requestIntervalSeconds" type="number" min="${MIN_REQUEST_INTERVAL_SECONDS}" max="${MAX_REQUEST_INTERVAL_SECONDS}" step="0.1" value="${DEFAULT_REQUEST_INTERVAL_SECONDS}">
           </label>
           <label>
             <span>成本价最低</span>
@@ -344,7 +484,7 @@
       </div>
       <div class="ldxp-author-note">
         <span>角落小纸条：觉得好用的话，下次来哇咔咔这里补一单小小感谢；挑最便宜的也完全 OK，主要是让哇咔咔开心一下。</span>
-        <a href="https://pay.ldxp.cn/shop/V2YZIFWM" target="_blank" rel="noopener noreferrer">作者卡网</a>
+        <a href="https://wzyp.cn/shop/V2YZIFWM" target="_blank" rel="noopener noreferrer">作者卡网</a>
       </div>
       <div class="ldxp-resize-handle" title="拖动调整面板大小"></div>
     </div>
@@ -374,9 +514,12 @@
   };
 
   const readFilters = () => ({
+    sourceMode: field("sourceMode").value,
+    agentKey: field("agentKey").value.trim() || readPageAgentKey(),
     keyword: field("keyword").value.trim(),
     goodsType: field("goodsType").value,
     pages: Math.min(Math.max(asNumber(field("pages").value, 1), 1), MAX_FETCH_PAGES),
+    requestIntervalSeconds: clampRequestIntervalSeconds(field("requestIntervalSeconds").value),
     minCost: asNumber(field("minCost").value, NaN),
     maxCost: asNumber(field("maxCost").value, NaN),
     stockMode: field("stockMode").value,
@@ -389,14 +532,6 @@
   });
 
   const normalizeList = (payload) => Array.isArray(payload?.data?.list) ? payload.data.list : [];
-
-  const buildRequestBody = (page, filters) => ({
-    current: page,
-    pageSize: DEFAULT_FETCH_SIZE,
-    name: "",
-    goods_type: filters.goodsType,
-    keywords: filters.keyword
-  });
 
   const postMerchantApi = async (url, body, signal) => {
     const token = getToken();
@@ -429,7 +564,10 @@
   };
 
   const fetchPage = async (page, filters, signal) => {
-    const payload = await postMerchantApi(API_URL, buildRequestBody(page, filters), signal);
+    if (filters.sourceMode === "parent" && !filters.agentKey) {
+      throw new Error("指定货源商模式需要填写货源对接码 / agent_key。");
+    }
+    const payload = await postMerchantApi(getFetchApiUrl(filters), buildRequestBody(page, filters), signal);
     return normalizeList(payload);
   };
 
@@ -593,6 +731,12 @@
     }
 
     const filters = readFilters();
+    if (filters.sourceMode === "parent" && field("agentKey").value.trim() !== filters.agentKey) {
+      field("agentKey").value = filters.agentKey;
+    }
+    field("requestIntervalSeconds").value = String(filters.requestIntervalSeconds);
+    const fetchPageSize = getFetchPageSize(filters);
+    const requestDelayMs = getRequestDelayMs(filters);
     state.loading = true;
     state.abortController = new AbortController();
     state.raw = [];
@@ -604,12 +748,16 @@
 
     try {
       for (let page = 1; page <= filters.pages; page += 1) {
+        if (page > 1 && requestDelayMs > 0) {
+          setStatus(`等待 ${filters.requestIntervalSeconds} 秒后请求第 ${page} / ${filters.pages} 页...`, "busy");
+          await sleep(requestDelayMs, state.abortController.signal);
+        }
         setStatus(`正在请求第 ${page} / ${filters.pages} 页...`, "busy");
         const list = await fetchPage(page, filters, state.abortController.signal);
         state.raw.push(...list);
         state.lastSummary = `已拉取 ${state.raw.length} 条，筛选后 ${state.filtered.length} 条`;
 
-        if (list.length < DEFAULT_FETCH_SIZE) {
+        if (list.length < fetchPageSize) {
           break;
         }
       }
@@ -632,9 +780,12 @@
   };
 
   const reset = () => {
+    field("sourceMode").value = getDefaultSourceMode();
+    field("agentKey").value = readPageAgentKey();
     field("keyword").value = "";
     field("goodsType").value = "";
     field("pages").value = "5";
+    field("requestIntervalSeconds").value = String(DEFAULT_REQUEST_INTERVAL_SECONDS);
     field("minCost").value = "";
     field("maxCost").value = "";
     field("stockMode").value = "all";
@@ -1069,6 +1220,15 @@
       }
       applyFilters();
     }
+  });
+
+  field("sourceMode").addEventListener("change", () => {
+    if (field("sourceMode").value === "parent" && !field("agentKey").value.trim()) {
+      field("agentKey").value = readPageAgentKey();
+    }
+    setStatus(field("sourceMode").value === "parent"
+      ? "已切换到指定货源商读取"
+      : "已切换到开放货源搜索");
   });
 
   let dragState = null;

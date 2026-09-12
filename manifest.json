@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.0.17",
+  "version": "1.0.19",
   "default_locale": "zh_CN",
   "description": "__MSG_extensionDescription__",
   "icons": {
@@ -12,7 +12,8 @@
   },
   "host_permissions": [
     "https://pay.ldxp.cn/*",
-    "https://www.ldxp.cn/*"
+    "https://www.ldxp.cn/*",
+    "https://wzyp.cn/*"
   ],
   "web_accessible_resources": [
     {
@@ -21,7 +22,8 @@
       ],
       "matches": [
         "https://pay.ldxp.cn/*",
-        "https://www.ldxp.cn/*"
+        "https://www.ldxp.cn/*",
+        "https://wzyp.cn/*"
       ]
     }
   ],
@@ -29,7 +31,8 @@
     {
       "matches": [
         "https://pay.ldxp.cn/*",
-        "https://www.ldxp.cn/*"
+        "https://www.ldxp.cn/*",
+        "https://wzyp.cn/*"
       ],
       "js": [
         "content.js"
