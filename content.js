@@ -5,7 +5,9 @@
   const API_URL = "/merchantApi/MyParent/searchGoodsList";
   const MAX_FETCH_PAGES = 500;
   const DEFAULT_FETCH_SIZE = 50;
-  const RECOGNIZED_HOSTS = new Set(["pay.ldxp.cn", "www.ldxp.cn"]);
+  // LDXP has moved to wzyp.cn. Keep the legacy hosts for users who still
+  // have an old page open while making the new canonical host work too.
+  const RECOGNIZED_HOSTS = new Set(["wzyp.cn", "www.wzyp.cn", "pay.ldxp.cn", "www.ldxp.cn"]);
   const MINI_WIDTH = 62;
   const MINI_HEIGHT = 62;
   const VIEWPORT_GAP = 8;
@@ -344,7 +346,7 @@
       </div>
       <div class="ldxp-author-note">
         <span>角落小纸条：觉得好用的话，下次来哇咔咔这里补一单小小感谢；挑最便宜的也完全 OK，主要是让哇咔咔开心一下。</span>
-        <a href="https://pay.ldxp.cn/shop/V2YZIFWM" target="_blank" rel="noopener noreferrer">作者卡网</a>
+        <a href="https://wzyp.cn/shop/V2YZIFWM" target="_blank" rel="noopener noreferrer">作者卡网</a>
       </div>
       <div class="ldxp-resize-handle" title="拖动调整面板大小"></div>
     </div>

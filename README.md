@@ -26,12 +26,12 @@
 
 ### 使用前置条件
 
-登录链动小铺后台，打开 `https://www.ldxp.cn/` 或 `https://pay.ldxp.cn/` 下的页面；识别到站点后会先显示右上角悬浮小胶囊，点击后展开完整面板。货源筛选推荐进入 `https://www.ldxp.cn/merchant/my_parent/source_square` 或 `https://pay.ldxp.cn/merchant/my_parent/source_square`。
+登录链动小铺后台，打开 `https://wzyp.cn/` 下的页面（旧版 `https://www.ldxp.cn/`、`https://pay.ldxp.cn/` 也兼容）；识别到站点后会先显示右上角悬浮小胶囊，点击后展开完整面板。货源筛选推荐进入 `https://wzyp.cn/merchant/my_parent/source_square`。
 
 ## 使用
 
 - `开始拉取`：按设置的页数调用 `/merchantApi/MyParent/searchGoodsList`。
-- 识别到 `pay.ldxp.cn` 或 `www.ldxp.cn` 后会自动显示可拖拽悬浮小胶囊，不会默认展开遮挡页面。
+- 识别到 `wzyp.cn`（以及旧版 `pay.ldxp.cn`、`www.ldxp.cn`）后会自动显示可拖拽悬浮小胶囊，不会默认展开遮挡页面。
 - `筛选当前数据`：不重新请求接口，只对已经拉取的数据重新筛选。
 - `停止拉取`：拉取过程中再次点击按钮会中止请求。
 - 关键词、分类关键词和商家名称筛选都不区分大小写。
@@ -47,7 +47,7 @@
 
 觉得好用的话，下次可以来哇咔咔这里补一单小小感谢；挑最便宜的商品也完全 OK，主要是让哇咔咔开心一下。
 
-作者卡网：`https://pay.ldxp.cn/shop/V2YZIFWM`
+作者卡网：`https://wzyp.cn/shop/V2YZIFWM`
 
 ## 可调整项
 
