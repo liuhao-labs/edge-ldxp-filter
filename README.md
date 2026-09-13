@@ -2,13 +2,17 @@
 
 这是一个不依赖油猴的本地浏览器扩展，兼容 Microsoft Edge 和 Google Chrome（基于 Manifest V3）。打开链动小铺相关页面后，扩展会自动显示一个悬浮小胶囊；点击胶囊展开筛选面板后，可以通过原站接口拉取数据，并在浏览器本地做筛选、排序和分页展示。
 
-项目地址：`https://github.com/WowJokerH/edge-ldxp-filter`
+项目地址：[liuhao-labs/edge-ldxp-filter](https://github.com/liuhao-labs/edge-ldxp-filter)
+
+本项目基于 [WowJokerH/edge-ldxp-filter](https://github.com/WowJokerH/edge-ldxp-filter) 的公开 Fork，保留原作者署名和提交历史。当前版本 `1.0.20` 支持新域名 `wzyp.cn`，并新增售价排序与常用默认筛选。
 
 ## 视频演示
 
 【链动小铺货源筛选浏览器插件】https://www.bilibili.com/video/BV1kyLb6fEWa/?share_source=copy_web&vd_source=9da43d789b00645889be19bc71b290cc
 
 ## 安装
+
+从本仓库的 [Releases](https://github.com/liuhao-labs/edge-ldxp-filter/releases/latest) 下载扩展 ZIP 并解压，也可以点击 `Code → Download ZIP` 下载源码。已经加载本地扩展的用户，更新文件后在扩展管理页点击“重新加载”，再刷新站点页面。
 
 ### Microsoft Edge
 
@@ -30,6 +34,8 @@
 
 ## 使用
 
+- 默认筛选为 `状态：正常`、`库存：仅有库存`、`排序：售价升序`；首次打开和点击 `重置` 都使用这组默认值。
+- `售价升序 / 售价降序`：按商品售价 `price` 进行数值排序，未知售价排在末尾；仍可选择成本价、库存、销量排序或原始顺序。
 - `数据来源`：`开放货源搜索` 调用 `/merchantApi/MyParent/searchGoodsList`；`指定货源商` 调用 `/merchantApi/MyParent/parentGoodsList`，需要填写货源对接码 / `agent_key`。
 - `请求间隔(秒)`：默认每页真实请求间隔 1 秒，最小可调到 0.2 秒；第 1 页立即请求，从第 2 页开始等待。遇到平台限流或风控提示时，建议临时调到 5-10 秒，严重时再调到 10-30 秒。
 - `开始拉取`：按设置的页数调用当前数据来源对应接口；第 1 页立即请求，从第 2 页开始按请求间隔等待。
@@ -62,3 +68,14 @@
 - `getMerchant`
 - `getCostPrice`
 - `getConnectedLabel`
+
+## 本地检查
+
+无需安装依赖，使用 Node.js 运行：
+
+```powershell
+node --check content.js
+node --test
+```
+
+问题反馈：[本仓库 Issues](https://github.com/liuhao-labs/edge-ldxp-filter/issues)。

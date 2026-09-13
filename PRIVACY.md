@@ -31,4 +31,4 @@ The extension does not load or execute remote JavaScript or WebAssembly. All ext
 
 For support, use the GitHub issues page:
 
-https://github.com/WowJokerH/edge-ldxp-filter/issues
+https://github.com/liuhao-labs/edge-ldxp-filter/issues

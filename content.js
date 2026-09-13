@@ -386,7 +386,7 @@
             <span>库存</span>
             <select data-field="stockMode">
               <option value="all">全部</option>
-              <option value="in">仅有库存</option>
+              <option value="in" selected>仅有库存</option>
               <option value="out">仅无库存</option>
             </select>
           </label>
@@ -394,7 +394,7 @@
             <span>状态</span>
             <select data-field="statusMode">
               <option value="all">全部</option>
-              <option value="normal">正常</option>
+              <option value="normal" selected>正常</option>
               <option value="off">未上架</option>
             </select>
           </label>
@@ -418,6 +418,8 @@
             <span>排序</span>
             <select data-field="sort">
               <option value="default">默认</option>
+              <option value="priceAsc" selected>售价升序</option>
+              <option value="priceDesc">售价降序</option>
               <option value="costAsc">成本价升序</option>
               <option value="costDesc">成本价降序</option>
               <option value="stockAsc">库存升序</option>
@@ -629,6 +631,8 @@
     }
 
     const sorters = {
+      priceAsc: (a, b) => (getSalePrice(a) ?? Number.POSITIVE_INFINITY) - (getSalePrice(b) ?? Number.POSITIVE_INFINITY),
+      priceDesc: (a, b) => (getSalePrice(b) ?? Number.NEGATIVE_INFINITY) - (getSalePrice(a) ?? Number.NEGATIVE_INFINITY),
       costAsc: (a, b) => (getCostPrice(a) ?? Number.POSITIVE_INFINITY) - (getCostPrice(b) ?? Number.POSITIVE_INFINITY),
       costDesc: (a, b) => (getCostPrice(b) ?? Number.NEGATIVE_INFINITY) - (getCostPrice(a) ?? Number.NEGATIVE_INFINITY),
       stockAsc: (a, b) => (getStock(a) ?? Number.POSITIVE_INFINITY) - (getStock(b) ?? Number.POSITIVE_INFINITY),
@@ -788,12 +792,12 @@
     field("requestIntervalSeconds").value = String(DEFAULT_REQUEST_INTERVAL_SECONDS);
     field("minCost").value = "";
     field("maxCost").value = "";
-    field("stockMode").value = "all";
-    field("statusMode").value = "all";
+    field("stockMode").value = "in";
+    field("statusMode").value = "normal";
     field("connected").value = "all";
     field("categoryKeyword").value = "";
     field("merchantKeyword").value = "";
-    field("sort").value = "default";
+    field("sort").value = "priceAsc";
     field("pageSize").value = "10";
     state.raw = [];
     state.filtered = [];
