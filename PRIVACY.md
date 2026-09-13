@@ -21,7 +21,7 @@ When the user opens the extension panel and starts fetching goods, the extension
 
 The extension does not sell user data, does not transfer user data to the developer, and does not send user data to third-party analytics or advertising services.
 
-The LDXP authentication token is used only in requests from the user's browser to the original LDXP service domains so that the user can access the data already available to their logged-in account.
+The LDXP authentication token is used only in requests from the user's browser to the original LDXP service domains so that the user can access the data already available to their logged-in account. Shop links may be normalized from the legacy `pay.ldxp.cn` domain to the current `wzyp.cn` domain.
 
 ## Remote code
 
