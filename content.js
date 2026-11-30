@@ -684,7 +684,6 @@
         const connectedKind = getConnectedKind(item);
         const connectActionLabel = getConnectActionLabel(item);
         const connectedLink = getConnectedLink(item);
-        const detailLink = getDetailLink(item);
         const sales = getSales(item);
         return `
           <tr>
@@ -715,12 +714,8 @@
                     : `<span class="ldxp-badge ldxp-connect-${escapeHtml(connectedKind)}">${escapeHtml(connectedLabel)}</span>`
               }
             </td>
-            <td>
-              ${
-                detailLink
-                  ? `<button class="ldxp-connect-action" data-action="viewDetail" data-id="${escapeHtml(id)}" title="弹窗查看商品详情">详情</button>`
-                  : `<span class="ldxp-badge">-</span>`
-              }
+            <td class="ldxp-col-detail">
+              <button class="ldxp-connect-action" data-action="viewDetail" data-id="${escapeHtml(id)}" title="弹窗查看商品详情">详情</button>
             </td>
           </tr>
         `;
@@ -1085,11 +1080,6 @@
       setStatus("没有找到要查看的商品", "error");
       return;
     }
-    const link = getDetailLink(item);
-    if (!link) {
-      setStatus("该商品没有可打开的详情链接", "error");
-      return;
-    }
     state.detail.visible = true;
     state.detail.item = item;
     renderDetailModal();
@@ -1099,6 +1089,32 @@
     state.detail.visible = false;
     state.detail.item = null;
     renderDetailModal();
+  };
+
+  const renderDetailSummary = (item) => {
+    // API descriptions may contain HTML. Display text without executing markup.
+    const template = document.createElement("template");
+    template.innerHTML = asText(item.description);
+    template.content.querySelectorAll("script, style, noscript").forEach((node) => node.remove());
+    template.content.querySelectorAll("br").forEach((node) => node.replaceWith("\n"));
+    template.content.querySelectorAll("p, div, li").forEach((node) => node.append("\n"));
+    const description = template.content.textContent.trim();
+    const fields = [
+      ["商品", getProductTitle(item) || "-"],
+      ["商品 ID", getProductId(item)],
+      ["店铺", getMerchant(item) || "-"],
+      ["分类", getCategory(item) || "-"],
+      ["售价", money(getSalePrice(item))],
+      ["成本价", money(getCostPrice(item))],
+      ["库存", getStock(item) ?? "未知"],
+      ["状态", getStatusLabel(item)]
+    ];
+    return `<div class="ldxp-detail-summary">
+      <p class="ldxp-detail-notice">原站未返回可用的详情页链接，以下展示本次搜索返回的商品信息。</p>
+      <dl>${fields.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>
+      <h3>商品说明</h3>
+      <div class="ldxp-detail-description">${escapeHtml(description || "原站未返回商品说明。")}</div>
+    </div>`;
   };
 
   function renderDetailModal() {
@@ -1120,12 +1136,12 @@
             <div class="ldxp-detail-subtitle" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
           </div>
           <div class="ldxp-detail-actions">
-            <a class="ldxp-detail-open" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" title="在新标签页打开">新窗口</a>
+            ${link ? `<a class="ldxp-detail-open" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" title="在新标签页打开">新窗口</a>` : ""}
             <button class="ldxp-icon-btn" data-action="detailClose" title="关闭">x</button>
           </div>
         </div>
         <div class="ldxp-detail-body">
-          <iframe class="ldxp-detail-iframe" src="${escapeHtml(link)}" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          ${link ? `<iframe class="ldxp-detail-iframe" src="${escapeHtml(link)}" referrerpolicy="no-referrer-when-downgrade"></iframe>` : renderDetailSummary(item)}
         </div>
       </div>
     `;
