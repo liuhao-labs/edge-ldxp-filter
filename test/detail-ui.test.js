@@ -21,7 +21,8 @@ test("detail buttons work with and without source links", { skip: !chromium && "
     const items = [
       { id: 1, name: "无链接商品", status: 1, stock_count: 10, price: 5, description: '<p>第一行</p><p>第二行</p><img src=x onerror="window.detailInjected=true"><script>window.detailInjected=true</script>', child: { link: "/shop/child-product" } },
       { id: 2, name: "原站详情商品", status: 1, stock_count: 10, price: 6, link: "https://pay.ldxp.cn/shop/source-product" },
-      { id: 3, name: "无说明商品", status: 1, stock_count: 10, price: 7, link: "javascript:alert(1)" }
+      { id: 3, name: "无说明商品", status: 1, stock_count: 10, price: 7, link: "javascript:alert(1)" },
+      { id: 4, name: "仅有商品密钥", status: 1, stock_count: 10, price: 8, goods_key: "ldw866" }
     ];
     await page.route("https://wzyp.cn/**", route => {
       if (route.request().url().includes("/merchantApi/")) {
@@ -41,7 +42,7 @@ test("detail buttons work with and without source links", { skip: !chromium && "
       await page.locator('[data-action="fetch"]').click();
       const buttons = page.locator('[data-action="viewDetail"]');
       await buttons.first().waitFor();
-      assert.equal(await buttons.count(), 3);
+      assert.equal(await buttons.count(), 4);
       for (const width of [1080, 800, 680]) {
         await page.locator("#ldxp-edge-filter-root").evaluate((el, value) => { el.style.width = `${value}px`; }, width);
         assert.ok(await buttons.first().evaluate(el => {
@@ -64,6 +65,10 @@ test("detail buttons work with and without source links", { skip: !chromium && "
       await buttons.nth(2).click();
       assert.equal(await page.locator(".ldxp-detail-description").innerText(), "原站未返回商品说明。");
       assert.equal(await page.locator(".ldxp-detail-iframe").count(), 0);
+      await page.locator('button[data-action="detailClose"]').click();
+      await buttons.nth(3).click();
+      assert.equal(await page.locator(".ldxp-detail-iframe").getAttribute("src"), "https://wzyp.cn/item/ldw866");
+      assert.equal(await page.locator(".ldxp-detail-open").getAttribute("href"), "https://wzyp.cn/item/ldw866");
       await page.locator('button[data-action="detailClose"]').click();
     }
   } finally {

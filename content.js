@@ -193,7 +193,14 @@
 
   const getConnectedLink = (item) => normalizeProductLink(item.child?.link);
 
-  const getDetailLink = (item) => normalizeProductLink(item?.link);
+  const getDetailLink = (item) => {
+    const link = normalizeProductLink(item?.link);
+    if (link) return link;
+    // The shop frontend uses /item/:goodsKey even when search omits link.
+    // Numeric merchant IDs and child goods refer to different identifiers.
+    const goodsKey = typeof item?.goods_key === "string" ? item.goods_key.trim() : "";
+    return goodsKey ? `https://${CURRENT_SHOP_HOST}/item/${encodeURIComponent(goodsKey)}` : "";
+  };
 
   const includesText = (source, query) => {
     if (!query) {
@@ -309,6 +316,7 @@
       clampRequestIntervalSeconds,
       getRequestDelayMs,
       normalizeProductLink,
+      getDetailLink,
       buildRequestBody
     });
     return;

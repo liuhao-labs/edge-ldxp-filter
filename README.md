@@ -4,7 +4,7 @@
 
 项目地址：[liuhao-labs/edge-ldxp-filter](https://github.com/liuhao-labs/edge-ldxp-filter)
 
-本项目基于 [WowJokerH/edge-ldxp-filter](https://github.com/WowJokerH/edge-ldxp-filter) 的公开 Fork，保留原作者署名和提交历史。当前版本 `1.0.21` 修复搜索结果缺少详情链接时按钮消失的问题，支持新域名 `wzyp.cn`、售价排序与常用默认筛选。
+本项目基于 [WowJokerH/edge-ldxp-filter](https://github.com/WowJokerH/edge-ldxp-filter) 的公开 Fork，保留原作者署名和提交历史。当前版本 `1.0.22` 修复搜索结果缺少详情链接时按钮消失的问题，支持新域名 `wzyp.cn`、售价排序与常用默认筛选。
 
 ## 视频演示
 
@@ -71,7 +71,7 @@
 
 ## 本地检查
 
-`1.0.21` 的详情入口始终显示：接口返回 `link` 时打开原站详情页；未返回可用链接时，弹窗展示搜索结果中的商品信息和说明，并明确提示链接缺失。不会将已对接商品的 `child.link` 当作货源商品详情地址。商品说明以纯文本展示。详情列保留固定宽度，窄面板中固定在表格右侧。
+`1.0.22` 的详情入口始终显示：接口返回 `link` 时打开原站详情页；缺少链接但有 `goods_key` 时，按原站 `/item/:goodsKey` 路由打开完整商品页；两者均缺失时，弹窗展示搜索结果中的商品信息和说明，并明确提示链接缺失。不会将已对接商品的 `child.link` 当作货源商品详情地址。商品说明以纯文本展示。详情列保留固定宽度，窄面板中固定在表格右侧。
 
 无需安装依赖，使用 Node.js 运行：
 

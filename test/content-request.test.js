@@ -6,6 +6,14 @@ const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..");
 
+test("detail URLs fall back to the shop goods key, never merchant or child IDs", () => {
+  const api = loadContentExports("/merchant/my_parent/source_square", "", "wzyp.cn");
+  assert.equal(api.getDetailLink({ id: 461748, goods_key: "ldw866" }), "https://wzyp.cn/item/ldw866");
+  assert.equal(api.getDetailLink({ goods_key: "a/b?#" }), "https://wzyp.cn/item/a%2Fb%3F%23");
+  assert.equal(api.getDetailLink({ link: "/item/original", goods_key: "fallback" }), "https://wzyp.cn/item/original");
+  assert.equal(api.getDetailLink({ id: 461748, goods_key: " ", child: { link: "/item/child" } }), "");
+});
+
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
